@@ -470,3 +470,9 @@ button.copy.ok{background:var(--teal);color:#04212b;border-color:var(--teal)}
 .ps-prev,.ps-next{position:absolute;top:50%;z-index:3;width:38px;height:38px;margin-top:-19px;border-radius:50%;border:0;background:rgba(11,42,79,.55);color:#fff;font-size:22px;cursor:pointer;opacity:0;transition:opacity .3s}
 .ps-prev{left:10px}.ps-next{right:10px}
 .cycloneslider.ps:hover .ps-prev,.cycloneslider.ps:hover .ps-next{opacity:1}
+.cycloneslider.ps .cycloneslider-slide{transform:translateX(40px) scale(.97);transition:opacity .9s ease,transform .9s cubic-bezier(.2,.8,.2,1)}
+.cycloneslider.ps .cycloneslider-slide.on{transform:none}
+.cycloneslider.ps .cycloneslider-slide.on img{animation:kenburns 6s ease-out both}
+@keyframes kenburns{from{transform:scale(1.06) translateY(-1%)}to{transform:scale(1) translateY(0)}}
+.cycloneslider.ps{box-shadow:0 18px 44px rgba(11,42,79,.18)}
+@media(prefers-reduced-motion:reduce){.cycloneslider.ps .cycloneslider-slide,.cycloneslider.ps .cycloneslider-slide.on img{transform:none;animation:none}}
