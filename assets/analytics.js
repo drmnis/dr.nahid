@@ -110,44 +110,60 @@
       .transition().duration(1000).delay((d,i)=>i*50).attr('y',b=>y(b.length)).attr('height',b=>h-m.b-y(b.length));
   })();
 
-  /* 8. collaboration network */
+  /* 8. collaboration network: laid out once, scaled to fit its box, no wheel zoom; dragged circles spring back */
   (function(){
-    const box=document.getElementById('net'); let sim;
+    const box=document.getElementById('net'); let curMin=1, lastW=0;
     function build(min){
-      box.innerHTML=''; if(sim) sim.stop();
-      const w=box.clientWidth, h=box.clientHeight;
+      curMin=min; box.innerHTML='';
+      const w=box.clientWidth, h=box.clientHeight, pad=34; lastW=w;
       const cnt=new Map([[ME,SCI.length]]); co.forEach((v,k)=>cnt.set(k,v));
       const keep=new Set([ME,...[...co].filter(([k,v])=>v>=min).map(d=>d[0])]);
       const em=new Map(); SCI.forEach(p=>{const a=p.au.filter(x=>keep.has(x));for(let i=0;i<a.length;i++)for(let j=i+1;j<a.length;j++){const k=[a[i],a[j]].sort().join('|');em.set(k,(em.get(k)||0)+1)}});
       const nodes=[...keep].map(id=>({id,n:cnt.get(id)})), links=[...em].map(([k,v])=>{const [s,t]=k.split('|');return{source:s,target:t,v}});
       document.getElementById('netinfo').textContent=`${nodes.length-1} collaborators · ${links.length} links`;
       const r=d=>d.id===ME?24:4+Math.sqrt(d.n)*3.4;
-      const clampN=()=>nodes.forEach(d=>{d.x=Math.max(14,Math.min(w-14,d.x));d.y=Math.max(14,Math.min(h-14,d.y))});
-      const svg=d3.select(box).append('svg').attr('viewBox',`0 0 ${w} ${h}`), g=svg.append('g');
-      svg.call(d3.zoom().scaleExtent([.4,4]).on('zoom',e=>g.attr('transform',e.transform)));
-      const L=g.append('g').selectAll('line').data(links).join('line').attr('stroke','rgba(140,190,240,.28)').attr('stroke-width',d=>Math.min(4,.6+d.v*.6));
-      const N=g.append('g').selectAll('g').data(nodes).join('g').style('cursor','pointer');
+      // settle the layout off-screen, then fit it to the box
+      const sim=d3.forceSimulation(nodes)
+        .force('link',d3.forceLink(links).id(d=>d.id).distance(l=>l.source.id===ME||l.target.id===ME?Math.min(w,h)*.32:55).strength(l=>l.source.id===ME||l.target.id===ME?.08:.4))
+        .force('charge',d3.forceManyBody().strength(d=>d.id===ME?-600:-95))
+        .force('collide',d3.forceCollide().radius(d=>r(d)+3))
+        .force('x',d3.forceX(0).strength(.03)).force('y',d3.forceY(0).strength(.05*w/h)).stop();
+      nodes.find(d=>d.id===ME).fx=0; nodes.find(d=>d.id===ME).fy=0;
+      for(let i=0;i<400;i++) sim.tick();
+      const x0=d3.min(nodes,d=>d.x-r(d)), x1=d3.max(nodes,d=>d.x+r(d)), y0=d3.min(nodes,d=>d.y-r(d)-14), y1=d3.max(nodes,d=>d.y+r(d));
+      const k=Math.min((w-2*pad)/(x1-x0),(h-2*pad)/(y1-y0));
+      const ox=(w-(x1-x0)*k)/2-x0*k, oy=(h-(y1-y0)*k)/2-y0*k;
+      nodes.forEach(d=>{d.hx=d.x*k+ox; d.hy=d.y*k+oy; d.x=d.hx; d.y=d.hy});
+      const svg=d3.select(box).append('svg').attr('viewBox',`0 0 ${w} ${h}`).attr('preserveAspectRatio','xMidYMid meet');
+      const L=svg.append('g').selectAll('line').data(links).join('line').attr('stroke','rgba(140,190,240,.28)').attr('stroke-width',d=>Math.min(4,.6+d.v*.6));
+      const N=svg.append('g').selectAll('g').data(nodes).join('g').style('cursor','grab');
       N.append('circle').attr('r',0).attr('fill',d=>d.id===ME?'#f2b84b':d.n>=3?'#2ec4b6':'#4a90d9').attr('stroke','rgba(255,255,255,.7)').attr('stroke-width',d=>d.id===ME?3:1)
-        .transition().duration(900).delay((d,i)=>i*6).attr('r',r);
+        .transition().duration(900).delay((d,i)=>i*5).attr('r',r);
       N.append('text').text(d=>d.id===ME?'Dr. Islam':d.id).attr('dy',d=>-r(d)-4).attr('text-anchor','middle').style('fill','#fff').style('font-size',d=>d.id===ME?'13px':'10px')
         .style('opacity',d=>d.id===ME||d.n>=3?1:0).style('pointer-events','none');
-      const nb=new Map(nodes.map(d=>[d.id,new Set([d.id])])); links.forEach(l=>{nb.get(l.source).add(l.target);nb.get(l.target).add(l.source)});
+      const draw=()=>{L.attr('x1',d=>d.source.x).attr('y1',d=>d.source.y).attr('x2',d=>d.target.x).attr('y2',d=>d.target.y);N.attr('transform',d=>`translate(${d.x},${d.y})`)};
+      draw();
+      const nb=new Map(nodes.map(d=>[d.id,new Set([d.id])])); links.forEach(l=>{nb.get(l.source.id).add(l.target.id);nb.get(l.target.id).add(l.source.id)});
+      const reset=()=>{N.style('opacity',1);N.select('text').style('opacity',d=>d.id===ME||d.n>=3?1:0);L.attr('stroke','rgba(140,190,240,.28)')};
+      let dragging=false;
       N.on('mouseenter',(e,d)=>{const s=nb.get(d.id);N.style('opacity',x=>s.has(x.id)?1:.15);N.select('text').style('opacity',x=>s.has(x.id)?1:0);
           L.attr('stroke',l=>(l.source.id===d.id||l.target.id===d.id)?'rgba(242,184,75,.9)':'rgba(140,190,240,.06)');})
-       .on('mousemove',(e,d)=>showTip(d.id===ME?`<b>Dr. Md. Nahidul Islam</b><br>${SCI.length} publications`:`<b>${esc(d.id)}</b><br>${d.n} joint publication${d.n>1?'s':''}<br><i>Click to list them</i>`,e))
-       .on('mouseleave',()=>{hideTip();N.style('opacity',1);N.select('text').style('opacity',d=>d.id===ME||d.n>=3?1:0);L.attr('stroke','rgba(140,190,240,.28)')})
-       .on('click',(e,d)=>{if(d.id!==ME){S.author=d.id;go()}})
-       .call(d3.drag().on('start',(e,d)=>{if(!e.active)sim.alphaTarget(.3).restart();d.fx=d.x;d.fy=d.y}).on('drag',(e,d)=>{d.fx=e.x;d.fy=e.y}).on('end',(e,d)=>{if(!e.active)sim.alphaTarget(0);d.fx=null;d.fy=null}));
-      sim=d3.forceSimulation(nodes).force('link',d3.forceLink(links).id(d=>d.id).distance(l=>l.source.id===ME||l.target.id===ME?Math.min(w,h)*.3:55).strength(l=>l.source.id===ME||l.target.id===ME?.08:.4))
-        .force('charge',d3.forceManyBody().strength(d=>d.id===ME?-600:-95)).force('center',d3.forceCenter(w/2,h/2)).force('collide',d3.forceCollide().radius(d=>r(d)+3))
-        .force('x',d3.forceX(w/2).strength(.02)).force('y',d3.forceY(h/2).strength(.035))
-        .on('tick',()=>{clampN();L.attr('x1',d=>d.source.x).attr('y1',d=>d.source.y).attr('x2',d=>d.target.x).attr('y2',d=>d.target.y);N.attr('transform',d=>`translate(${d.x},${d.y})`)});
-      document.getElementById('netq').oninput=e=>{const q=e.target.value.toLowerCase();
-        N.style('opacity',d=>!q||d.id.toLowerCase().includes(q)||d.id===ME?1:.12);N.select('text').style('opacity',d=>q&&d.id.toLowerCase().includes(q)||d.id===ME||(!q&&d.n>=3)?1:0)};
+       .on('mousemove',(e,d)=>{if(!dragging)showTip(d.id===ME?`<b>Dr. Md. Nahidul Islam</b><br>${SCI.length} publications`:`<b>${esc(d.id)}</b><br>${d.n} joint publication${d.n>1?'s':''}<br><i>Click to list them</i>`,e)})
+       .on('mouseleave',()=>{hideTip();if(!dragging)reset()})
+       .on('click',(e,d)=>{if(e.defaultPrevented)return;if(d.id!==ME){S.author=d.id;go()}})
+       .call(d3.drag()
+         .on('start',function(){dragging=true;hideTip();d3.select(this).style('cursor','grabbing')})
+         .on('drag',(e,d)=>{d.x=Math.max(10,Math.min(w-10,e.x));d.y=Math.max(10,Math.min(h-10,e.y));draw()})
+         .on('end',function(e,d){dragging=false;d3.select(this).style('cursor','grab');
+            const sx=d.x,sy=d.y,ix=d3.interpolateNumber(sx,d.hx),iy=d3.interpolateNumber(sy,d.hy);
+            d3.transition().duration(650).ease(d3.easeElasticOut.amplitude(1).period(.45)).tween('back',()=>t=>{d.x=ix(t);d.y=iy(t);draw()}).on('end',reset);}));
     }
     let started=false;
     new IntersectionObserver(es=>{if(es[0].isIntersecting&&!started){started=true;build(1)}},{threshold:.1}).observe(box);
     const sl=document.getElementById('netmin'); sl.oninput=()=>{document.getElementById('netminv').textContent=sl.value;build(+sl.value)};
+    document.getElementById('netq').oninput=e=>{const q=e.target.value.toLowerCase(), N=d3.select(box).selectAll('svg > g:nth-of-type(2) > g');
+      N.style('opacity',d=>!q||d.id.toLowerCase().includes(q)||d.id===ME?1:.12);N.select('text').style('opacity',d=>(q&&d.id.toLowerCase().includes(q))||d.id===ME||(!q&&d.n>=3)?1:0)};
+    let rt; addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{if(started&&Math.abs(box.clientWidth-lastW)>40)build(curMin)},300)});
   })();
 
   /* 9. word cloud */
