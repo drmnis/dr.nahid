@@ -20,15 +20,33 @@
     el.querySelectorAll('.bar i[data-w]').forEach(i=>i.style.width=i.dataset.w+'%');
     io.unobserve(el);
   }),{threshold:.15});
-  window.observeReveal=root=>(root||document).querySelectorAll('.rv,[data-count]').forEach(el=>io.observe(el));
+  window.observeReveal=root=>(root||document).querySelectorAll('.rv,[data-count]').forEach(el=>{if(!el.closest('.anim'))io.observe(el)});
+  /* blocks that replay their entrance every time they scroll into view */
+  document.querySelectorAll('.anim').forEach(blk=>{
+    [...blk.children].forEach((c,i)=>{if(!c.style.getPropertyValue('--i'))c.style.setProperty('--i',i)});
+    new IntersectionObserver(es=>es.forEach(e=>{
+      const counts=blk.querySelectorAll('[data-count]'), bars=blk.querySelectorAll('.bar i[data-w]');
+      if(e.isIntersecting){blk.classList.add('in'); counts.forEach(el=>{el._done=0;setTimeout(()=>countUp(el),(+getComputedStyle(el.closest('[style*="--i"]')||el).getPropertyValue('--i')||0)*90)}); bars.forEach(b=>b.style.width=b.dataset.w+'%');}
+      else if(e.intersectionRatio===0){blk.classList.remove('in'); counts.forEach(el=>{el._done=0;el.textContent='0'}); bars.forEach(b=>b.style.width='0');}
+    }),{threshold:[0,.25]}).observe(blk);
+  });
   observeReveal();
   function countUp(el){
     if(el._done) return; el._done=1;
     const raw=el.dataset.count, dec=(raw.split('.')[1]||'').length, end=parseFloat(raw), suf=el.dataset.suf||'', t0=performance.now(), d=1800;
     (function step(t){const p=Math.min(1,(t-t0)/d), e=1-Math.pow(1-p,4), v=end*e;
-      el.textContent=(dec? v.toFixed(dec): Math.round(v).toLocaleString('en-US'))+suf; if(p<1) requestAnimationFrame(step);})(t0);
+      el.textContent=(dec? v.toLocaleString('en-US',{minimumFractionDigits:dec,maximumFractionDigits:dec}): Math.round(v).toLocaleString('en-US'))+suf; if(p<1) requestAnimationFrame(step);})(t0);
   }
 
+
+  /* 3D tilt and cursor glow on theme cards */
+  if(!matchMedia('(prefers-reduced-motion: reduce)').matches && matchMedia('(hover: hover)').matches){
+    document.querySelectorAll('.theme').forEach(c=>{
+      c.addEventListener('mousemove',e=>{const r=c.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
+        c.style.transform=`translateY(-6px) rotateX(${(.5-y)*10}deg) rotateY(${(x-.5)*12}deg)`;c.style.setProperty('--mx',x*100+'%');c.style.setProperty('--my',y*100+'%')});
+      c.addEventListener('mouseleave',()=>{c.style.transform=''});
+    });
+  }
   /* text rotator */
   const rot=document.querySelector('.rotator');
   if(rot){
