@@ -260,3 +260,29 @@ footer .bt{border-top:1px solid rgba(255,255,255,.1);margin-top:40px;padding-top
 .totop{position:fixed;right:22px;bottom:22px;z-index:40;width:46px;height:46px;border-radius:50%;border:0;background:var(--navy2);color:#fff;font-size:20px;cursor:pointer;opacity:0;transform:translateY(20px);transition:.3s;box-shadow:var(--shadow2)}
 .totop.show{opacity:1;transform:none}
 .progress{position:fixed;top:0;left:0;height:3px;background:linear-gradient(90deg,var(--teal),var(--amber));z-index:60;width:0}
+
+/* SDG official icons */
+.sdg{grid-template-columns:repeat(5,1fr)}
+.sdgc{display:block;border-radius:12px;overflow:hidden;background:#fff;box-shadow:0 8px 24px rgba(0,0,0,.25);transition:transform .3s,box-shadow .3s;color:var(--ink)}
+.sdgc:hover{transform:translateY(-6px);box-shadow:0 16px 40px rgba(0,0,0,.35);color:var(--ink)}
+.sdgc img{width:100%;height:auto;aspect-ratio:1}
+.sdgc span{display:block;text-align:center;font-size:.82rem;padding:8px 6px;color:var(--ink2)}
+.sdgc span b{font:600 1.05rem var(--serif);color:var(--navy2)}
+.sdgnote{font-size:.72rem;color:rgba(255,255,255,.55);margin:14px 0 0;max-width:900px}
+.sdgnote a{color:rgba(255,255,255,.75)}
+@media(max-width:900px){.sdg{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:520px){.sdg{grid-template-columns:repeat(2,1fr)}}
+/* live maps */
+.live{display:inline-block;margin-left:8px;padding:2px 8px 2px 18px;border-radius:999px;background:#e6f7f4;color:#147a70;font-size:.62rem;letter-spacing:.1em;position:relative;vertical-align:1px}
+.live::before{content:'';position:absolute;left:7px;top:50%;width:6px;height:6px;margin-top:-3px;border-radius:50%;background:#2ec4b6;animation:blinkdot 1.4s infinite}
+@keyframes blinkdot{50%{opacity:.25}}
+.livemap{min-height:200px;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#f7f9fc}
+.livemap svg{display:block}
+.reach .fallback{display:none}
+.reach .src{font-size:.78rem;color:var(--mute);margin:8px 0 0}
+.toplist{margin-top:12px;display:grid;grid-template-columns:1fr 1fr;gap:4px 18px}
+.toplist .tc{display:grid;grid-template-columns:96px 1fr 44px;align-items:center;gap:8px;font-size:.78rem;color:var(--ink2)}
+.toplist .tc span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.toplist i{height:7px;border-radius:4px;background:#e9eef5;overflow:hidden}.toplist i b{display:block;height:100%;background:#2f7fc9;border-radius:4px}
+.toplist em{font-style:normal;text-align:right;font-weight:600;color:var(--navy2)}
+@media(max-width:520px){.toplist{grid-template-columns:1fr}}
