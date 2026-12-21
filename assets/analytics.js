@@ -133,7 +133,7 @@
       const x0=d3.min(nodes,d=>d.x-r(d)), x1=d3.max(nodes,d=>d.x+r(d)), y0=d3.min(nodes,d=>d.y-r(d)-14), y1=d3.max(nodes,d=>d.y+r(d));
       const k=Math.min((w-2*pad)/(x1-x0),(h-2*pad)/(y1-y0));
       const ox=(w-(x1-x0)*k)/2-x0*k, oy=(h-(y1-y0)*k)/2-y0*k;
-      nodes.forEach(d=>{d.hx=d.x*k+ox; d.hy=d.y*k+oy; d.x=d.hx; d.y=d.hy});
+      nodes.forEach(d=>{d.hx=d.x*k+ox; d.hy=d.y*k+oy; d.x=d.hx; d.y=d.hy; d.fx=null; d.fy=null; d.vx=0; d.vy=0});
       const svg=d3.select(box).append('svg').attr('viewBox',`0 0 ${w} ${h}`).attr('preserveAspectRatio','xMidYMid meet');
       const L=svg.append('g').selectAll('line').data(links).join('line').attr('stroke','rgba(140,190,240,.28)').attr('stroke-width',d=>Math.min(4,.6+d.v*.6));
       const N=svg.append('g').selectAll('g').data(nodes).join('g').style('cursor','grab');
@@ -145,18 +145,27 @@
       draw();
       const nb=new Map(nodes.map(d=>[d.id,new Set([d.id])])); links.forEach(l=>{nb.get(l.source.id).add(l.target.id);nb.get(l.target.id).add(l.source.id)});
       const reset=()=>{N.style('opacity',1);N.select('text').style('opacity',d=>d.id===ME||d.n>=3?1:0);L.attr('stroke','rgba(140,190,240,.28)')};
+      // live physics only while dragging: links act as springs at their resting length, every circle is tied to its home
+      const springs=links.map(l=>({source:l.source,target:l.target,len:Math.hypot(l.source.hx-l.target.hx,l.source.hy-l.target.hy)}));
+      const live=d3.forceSimulation(nodes).alphaDecay(0).velocityDecay(.38)
+        .force('spring',d3.forceLink(springs).distance(l=>l.len).strength(l=>l.source.id===ME||l.target.id===ME?.06:.35))
+        .force('homeX',d3.forceX(d=>d.hx).strength(.035)).force('homeY',d3.forceY(d=>d.hy).strength(.035))
+        .on('tick',()=>{nodes.forEach(d=>{d.x=Math.max(10,Math.min(w-10,d.x));d.y=Math.max(10,Math.min(h-10,d.y))});draw()}).stop();
       let dragging=false;
-      N.on('mouseenter',(e,d)=>{const s=nb.get(d.id);N.style('opacity',x=>s.has(x.id)?1:.15);N.select('text').style('opacity',x=>s.has(x.id)?1:0);
+      N.on('mouseenter',(e,d)=>{if(dragging)return;const s=nb.get(d.id);N.style('opacity',x=>s.has(x.id)?1:.15);N.select('text').style('opacity',x=>s.has(x.id)?1:0);
           L.attr('stroke',l=>(l.source.id===d.id||l.target.id===d.id)?'rgba(242,184,75,.9)':'rgba(140,190,240,.06)');})
        .on('mousemove',(e,d)=>{if(!dragging)showTip(d.id===ME?`<b>Dr. Md. Nahidul Islam</b><br>${SCI.length} publications`:`<b>${esc(d.id)}</b><br>${d.n} joint publication${d.n>1?'s':''}<br><i>Click to list them</i>`,e)})
        .on('mouseleave',()=>{hideTip();if(!dragging)reset()})
        .on('click',(e,d)=>{if(e.defaultPrevented)return;if(d.id!==ME){S.author=d.id;go()}})
        .call(d3.drag()
-         .on('start',function(){dragging=true;hideTip();d3.select(this).style('cursor','grabbing')})
-         .on('drag',(e,d)=>{d.x=Math.max(10,Math.min(w-10,e.x));d.y=Math.max(10,Math.min(h-10,e.y));draw()})
-         .on('end',function(e,d){dragging=false;d3.select(this).style('cursor','grab');
-            const sx=d.x,sy=d.y,ix=d3.interpolateNumber(sx,d.hx),iy=d3.interpolateNumber(sy,d.hy);
-            d3.transition().duration(650).ease(d3.easeElasticOut.amplitude(1).period(.45)).tween('back',()=>t=>{d.x=ix(t);d.y=iy(t);draw()}).on('end',reset);}));
+         .on('start',function(e,d){dragging=true;hideTip();d3.select(this).style('cursor','grabbing');svg.interrupt('home');
+            d.fx=d.x;d.fy=d.y;live.alpha(1).restart();})
+         .on('drag',(e,d)=>{d.fx=Math.max(10,Math.min(w-10,e.x));d.fy=Math.max(10,Math.min(h-10,e.y));})
+         .on('end',function(e,d){dragging=false;d3.select(this).style('cursor','grab');live.stop();d.fx=null;d.fy=null;
+            const from=nodes.map(n=>[n.x,n.y]);
+            svg.transition('home').duration(800).ease(d3.easeCubicOut)
+              .tween('home',()=>t=>{nodes.forEach((n,i)=>{n.x=from[i][0]+(n.hx-from[i][0])*t;n.y=from[i][1]+(n.hy-from[i][1])*t;n.vx=0;n.vy=0});draw()})
+              .on('end',reset);}));
     }
     let started=false;
     new IntersectionObserver(es=>{if(es[0].isIntersecting&&!started){started=true;build(1)}},{threshold:.1}).observe(box);
