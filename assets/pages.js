@@ -87,6 +87,19 @@
     new IntersectionObserver((es)=>es.forEach(e=>{if(e.isIntersecting&&!built)build()}),{threshold:.15}).observe(bb);
     let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{if(built&&Math.abs(bb.clientWidth-lastW)>40)build()},300)});
   }
+  /* poster slideshows carried over from the university page */
+  document.querySelectorAll('.cycloneslider').forEach(sl=>{
+    const slides=[...sl.querySelectorAll('.cycloneslider-slide')]; if(!slides.length) return;
+    sl.classList.add('ps'); let i=0; slides[0].classList.add('on');
+    const dots=document.createElement('div'); dots.className='ps-dots';
+    slides.forEach((s,k)=>{const b=document.createElement('button');b.setAttribute('aria-label','Poster '+(k+1));b.onclick=()=>go(k);dots.appendChild(b)});
+    sl.appendChild(dots);
+    const prev=document.createElement('button'),next=document.createElement('button');prev.className='ps-prev';next.className='ps-next';prev.innerHTML='&#8249;';next.innerHTML='&#8250;';
+    prev.onclick=()=>go(i-1);next.onclick=()=>go(i+1);sl.append(prev,next);
+    function go(k){slides[i].classList.remove('on');dots.children[i].classList.remove('on');i=(k+slides.length)%slides.length;slides[i].classList.add('on');dots.children[i].classList.add('on')}
+    dots.children[0].classList.add('on');
+    let t=setInterval(()=>go(i+1),4500); sl.onmouseenter=()=>clearInterval(t); sl.onmouseleave=()=>{clearInterval(t);t=setInterval(()=>go(i+1),4500)};
+  });
   /* copy-to-clipboard buttons */
   document.querySelectorAll('button.copy').forEach(b=>b.addEventListener('click',async()=>{
     const t=b.textContent; try{await navigator.clipboard.writeText(b.dataset.copy);b.textContent='✓ Copied';}catch(e){b.textContent=b.dataset.copy}

@@ -457,3 +457,16 @@ button.copy.ok{background:var(--teal);color:#04212b;border-color:var(--teal)}
 .sdgc span b{font-size:.9rem}
 @media(max-width:1000px){.sdg{grid-template-columns:repeat(5,1fr);max-width:620px}}
 @media(max-width:520px){.sdg{grid-template-columns:repeat(4,1fr)}}
+/* poster slideshow */
+.cycloneslider.ps{position:relative;margin:0 auto;border-radius:10px;overflow:hidden;background:#f3f7fc}
+.cycloneslider.ps .cycloneslider-slides{position:relative;display:grid}
+.cycloneslider.ps .cycloneslider-slide{grid-area:1/1;opacity:0;transition:opacity .9s ease;display:flex;justify-content:center;align-items:flex-start}
+.cycloneslider.ps .cycloneslider-slide.on{opacity:1;z-index:1}
+.cycloneslider.ps .cycloneslider-slide img{max-width:100%;height:auto}
+.cycloneslider.ps .cycloneslider-pager,.cycloneslider.ps a.cycloneslider-prev,.cycloneslider.ps a.cycloneslider-next{display:none}
+.ps-dots{position:absolute;left:0;right:0;bottom:10px;display:flex;justify-content:center;gap:7px;z-index:3}
+.ps-dots button{width:9px;height:9px;border-radius:50%;border:0;background:rgba(11,42,79,.3);cursor:pointer;padding:0;transition:.3s}
+.ps-dots button.on{background:var(--teal);width:22px;border-radius:5px}
+.ps-prev,.ps-next{position:absolute;top:50%;z-index:3;width:38px;height:38px;margin-top:-19px;border-radius:50%;border:0;background:rgba(11,42,79,.55);color:#fff;font-size:22px;cursor:pointer;opacity:0;transition:opacity .3s}
+.ps-prev{left:10px}.ps-next{right:10px}
+.cycloneslider.ps:hover .ps-prev,.cycloneslider.ps:hover .ps-next{opacity:1}
