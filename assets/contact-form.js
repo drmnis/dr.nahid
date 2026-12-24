@@ -8,7 +8,7 @@
     var css = document.createElement('style');
     css.textContent =
       '#msgbox{margin:34px 0 10px}' +
-      '.mf-card{background:#fff;border:1px solid #dbe5f2;border-radius:22px;padding:34px 38px 32px;box-shadow:0 18px 44px rgba(15,47,92,.13);max-width:640px}' +
+      '.mf-card{background:#fff;border:1px solid #dbe5f2;border-top:4px solid #1e5aa8;border-radius:10px;padding:30px 34px;box-shadow:0 10px 30px rgba(15,47,92,.10);max-width:none;width:100%;box-sizing:border-box}' +
       '.mf-card h3{font-family:Georgia,"Times New Roman",serif;font-size:28px;font-weight:600;color:#0f2f5c;margin:0 0 6px}' +
       '.mf-card .mf-sub{font-size:14px;color:#5b6b80;margin:0 0 20px}' +
       '.mf-row{display:flex;gap:16px;flex-wrap:wrap}.mf-row>.mf-f{flex:1 1 220px}' +
